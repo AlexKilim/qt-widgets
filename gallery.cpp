@@ -1,7 +1,9 @@
+#include <akwidgets/CheckFilterButton.h>
 #include <akwidgets/Icons.h>
 #include <akwidgets/StatusChip.h>
 
 #include <QFormLayout>
+#include <QListWidget>
 #include <QPushButton>
 #include <QMetaEnum>
 #include <QScrollArea>
@@ -87,6 +89,24 @@ int main(int argc, char** argv) {
         disclosure->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
     });
     states->addRow("Disclosure", disclosure);
+
+    auto* const filters{add_page(tabs, "Filters")};
+    const QList<CheckFilterButton::Option> modules{{"control", "Control"}, {"data", "Data"}, {"engine", "Engine"}};
+    auto* const module_filter{new CheckFilterButton{"All modules", "Modules: %1", modules}};
+    auto* const records{new QListWidget};
+    for (const auto& module : modules) {
+        auto* const item{new QListWidgetItem{module.title, records}};
+        item->setData(Qt::UserRole, module.key);
+    }
+    QObject::connect(module_filter, &CheckFilterButton::selection_changed, records, [module_filter, records] {
+        const auto selected{module_filter->selected()};
+        for (int row{}; row < records->count(); ++row) {
+            auto* const item{records->item(row)};
+            item->setHidden(!selected.contains(item->data(Qt::UserRole).toString()));
+        }
+    });
+    filters->addRow("Module", module_filter);
+    filters->addRow(records);
 
     auto* colours = add_page(tabs, "Colours");
     const auto swatch = [colours](const QString& name, const QColor& colour) {
