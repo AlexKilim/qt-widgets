@@ -1,7 +1,9 @@
 #include <akwidgets/CheckFilterButton.h>
 #include <akwidgets/Icons.h>
+#include <akwidgets/PageDump.h>
 #include <akwidgets/StatusChip.h>
 
+#include <QCommandLineParser>
 #include <QFormLayout>
 #include <QListWidget>
 #include <QPushButton>
@@ -9,6 +11,8 @@
 #include <QScrollArea>
 #include <QTabWidget>
 #include <QToolButton>
+
+#include <utility>
 
 using namespace akwidgets;
 
@@ -50,6 +54,7 @@ QFormLayout* add_page(QTabWidget& tabs, const QString& title) {
 }
 
 int main(int argc, char** argv) {
+    PageDump::select_platform(argc, argv);
     QApplication app{argc, argv};
     theme::apply();
     QTabWidget tabs;
@@ -151,6 +156,23 @@ int main(int argc, char** argv) {
     colours->addRow("Primary action", primary);
     colours->addRow("Destructive action", danger);
     tabs.resize(520, 680);
-    tabs.show();
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    PageDump::add_options(parser);
+    parser.process(app);
+    PageDump dump;
+    dump.read_options(parser);
+    if (dump.is_enabled()) {
+        for (const auto& [name, index] : {std::pair{"status", 0}, std::pair{"filter", 1}, std::pair{"colours", 2}}) {
+            dump.add_page(name, [&tabs, index = index]() -> QWidget* {
+                tabs.setCurrentIndex(index);
+                return &tabs;
+            });
+        }
+        dump.start();
+    } else {
+        tabs.show();
+    }
     return app.exec();
 }

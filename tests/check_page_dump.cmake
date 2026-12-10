@@ -1,0 +1,18 @@
+# Runs an application with --dump and checks that every expected page is a non-empty PNG.
+# cmake -DAPP=<exe> -DDIR=<dir> -DPAGES=summary;data -P check_page_dump.cmake
+file(REMOVE_RECURSE "${DIR}")
+execute_process(COMMAND "${APP}" --dump "${DIR}" RESULT_VARIABLE result ERROR_VARIABLE errors)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "${APP} --dump exited with ${result}: ${errors}")
+endif()
+foreach(page IN LISTS PAGES)
+    set(path "${DIR}/${page}.png")
+    if(NOT EXISTS "${path}")
+        message(FATAL_ERROR "${path} is missing")
+    endif()
+    file(SIZE "${path}" size)
+    file(READ "${path}" signature LIMIT 8 HEX)
+    if(size EQUAL 0 OR NOT signature STREQUAL "89504e470d0a1a0a")
+        message(FATAL_ERROR "${path} is not a PNG (${size} bytes)")
+    endif()
+endforeach()
