@@ -9,8 +9,10 @@ qt_standard_project_setup(REQUIRES 6.8)
 add_library(akwidgets STATIC
     include/akwidgets/CheckFilterButton.h
     include/akwidgets/PageDump.h
+    include/akwidgets/TableColumns.h
     src/CheckFilterButton.cpp
-    src/PageDump.cpp)
+    src/PageDump.cpp
+    src/TableColumns.cpp)
 add_library(akwidgets::widgets ALIAS akwidgets)
 set_target_properties(akwidgets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_features(akwidgets PUBLIC cxx_std_17)
@@ -27,7 +29,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     if(BUILD_TESTING)
         find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
         set(qt_path "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-        foreach(test check_filter_button_test page_dump_test)
+        foreach(test check_filter_button_test page_dump_test table_columns_test)
             qt_add_executable(${test} tests/${test}.cpp)
             target_link_libraries(${test} PRIVATE akwidgets::widgets Qt6::Test)
             add_test(NAME ${test} COMMAND ${test})
