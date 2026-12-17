@@ -3,6 +3,8 @@
 #include <QApplication>
 #include <QHeaderView>
 #include <QHelpEvent>
+#include <QStandardItemModel>
+#include <QTableView>
 #include <QTableWidget>
 #include <QTest>
 #include <QToolTip>
@@ -28,6 +30,10 @@ void drag_border(QHeaderView& header, int section, int delta) {
     QTest::mouseMove(header.viewport(), from + QPoint{delta / 2, 0});
     QTest::mouseMove(header.viewport(), from + QPoint{delta, 0});
     QTest::mouseRelease(header.viewport(), Qt::LeftButton, Qt::NoModifier, from + QPoint{delta, 0});
+}
+
+void header_resize(QTableView& table, int section, int width) {
+    table.horizontalHeader()->resizeSection(section, width);
 }
 
 class TableColumnsTest final : public QObject {
@@ -124,6 +130,69 @@ private slots:
         columns.fit();
         QCOMPARE(header->sectionSize(0), before + 60);
         QVERIFY(header->sectionSize(1) > other);
+    }
+
+    void only_the_first_rows_are_measured() {
+        QTableWidget table{0, 1};
+        TableColumns columns{&table};
+        table.setRowCount(TableColumns::max_scanned_rows + 200);
+        for (int row{0}; row < table.rowCount(); ++row) {
+            table.setItem(row, 0, new QTableWidgetItem{row == TableColumns::max_scanned_rows + 100 ? long_text : "x"});
+        }
+        columns.fit();
+        QVERIFY(table.horizontalHeader()->sectionSize(0) < table.fontMetrics().horizontalAdvance(long_text) / 2);
+    }
+
+    void manual_widths_are_forgotten_when_columns_are_inserted() {
+        QStandardItemModel model{2, 2};
+        QTableView table;
+        table.setModel(&model);
+        TableColumns columns{&table};
+        columns.fit();
+        auto* const header{table.horizontalHeader()};
+        header->resizeSection(0, 300);
+        columns.fit();
+        QCOMPARE(header->sectionSize(0), 300);
+        model.insertColumn(0);
+        model.setItem(0, 0, new QStandardItem{"x"});
+        columns.fit();
+        QVERIFY(header->sectionSize(0) < 300);
+    }
+
+    void manual_widths_are_forgotten_when_columns_are_removed() {
+        QStandardItemModel model{2, 3};
+        QTableView table;
+        table.setModel(&model);
+        TableColumns columns{&table};
+        header_resize(table, 1, 300);
+        model.removeColumn(0);
+        columns.fit();
+        QVERIFY(table.horizontalHeader()->sectionSize(0) < 300);
+    }
+
+    void manual_widths_are_forgotten_when_the_model_resets() {
+        QStandardItemModel model{2, 2};
+        QTableView table;
+        table.setModel(&model);
+        TableColumns columns{&table};
+        header_resize(table, 0, 300);
+        model.clear();
+        model.setColumnCount(2);
+        model.setRowCount(2);
+        columns.fit();
+        QVERIFY(table.horizontalHeader()->sectionSize(0) < 300);
+    }
+
+    void manual_widths_are_forgotten_when_another_model_is_set() {
+        QStandardItemModel first{2, 2};
+        QStandardItemModel second{2, 2};
+        QTableView table;
+        table.setModel(&first);
+        TableColumns columns{&table};
+        header_resize(table, 0, 300);
+        table.setModel(&second);
+        columns.fit();
+        QVERIFY(table.horizontalHeader()->sectionSize(0) < 300);
     }
 
     void double_click_on_border_fits_again() {
