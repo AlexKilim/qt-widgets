@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the tests in Debug, where the MSVC STL checks are on (see README).
+# Windows only; skip once with git push --no-verify.
+command -v powershell.exe >/dev/null 2>&1 || exit 0
+root=$(git rev-parse --show-toplevel) || exit 1
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/tests/run_debug.ps1" </dev/null
