@@ -66,3 +66,11 @@ int main(int argc, char** argv) {
 Пример `page_dump_example` снимает синхронную страницу и страницу с данными от имитации рабочего процесса. Галерея поддерживает тот же режим: `widget_gallery --dump out` записывает `status.png`, `filter.png` и `colours.png`.
 
 Запустите тесты виджетов командой `ctest --test-dir build -C Release --output-on-failure`.
+
+Перед отправкой изменений прогоните тесты в Debug. В Release проверки MSVC STL отключены, и разыменование пустого `std::optional` или выход индекса за границы там проходят незамеченными. В Debug такая проверка роняет тест, а её сообщение попадает в вывод CTest:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\run_debug.ps1
+```
+
+Скрипт собирает `build\debug` генератором Visual Studio с отладочными библиотеками Qt. CMake и Qt он находит сам; Qt можно выбрать параметром `-QtDir` или переменной `QT_DIR`. Тот же скрипт запускает хук `pre-push`; включите его один раз на клон командой `git config core.hooksPath .githooks`.
