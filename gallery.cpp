@@ -73,6 +73,8 @@ int main(int argc, char** argv) {
     show("Error", issue_icon(theme::bad()));
     show("Information", journal_level_icon(theme::info(), false));
     show("Debug", journal_level_icon(theme::muted(), true));
+    show("Expand", expand_icon(theme::muted()));
+    show("Collapse", collapse_icon(theme::muted()));
     show("Recording / visible", recording_indicator(true));
     show("Recording / blink", recording_indicator(false));
     show("Transmission allowed", instrument_icon(Symbol::Antenna, theme::ok()));

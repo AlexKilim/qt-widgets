@@ -68,6 +68,57 @@ inline QIcon journal_level_icon(const QColor& colour, bool debug) {
     return icon;
 }
 
+// Two arrows on a 16-unit square along its anti-diagonal: pointing to the corners to expand, to the centre to
+// collapse.
+inline void paint_expand_icon(QPainter& painter, const QRectF& box, const QColor& colour, bool expanded) {
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.translate(box.topLeft());
+    painter.scale(box.width() / 16.0, box.height() / 16.0);
+    painter.setPen(QPen{colour, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin});
+    const auto arrow = [&painter](const QPointF& from, const QPointF& to) {
+        const QLineF shaft{from, to};
+        painter.drawLine(shaft);
+        const QPointF direction{(to - from) / shaft.length()};
+        const QPointF normal{-direction.y(), direction.x()};
+        constexpr qreal head = 3.2;
+        painter.drawLine(to, to - direction * head + normal * head);
+        painter.drawLine(to, to - direction * head - normal * head);
+    };
+    const QPointF top_right{13.5, 2.5};
+    const QPointF bottom_left{2.5, 13.5};
+    const QPointF inner{1.5, -1.5};
+    const QPointF centre{8, 8};
+    if (expanded) {
+        arrow(top_right, centre + inner);
+        arrow(bottom_left, centre - inner);
+    } else {
+        arrow(centre + inner, top_right);
+        arrow(centre - inner, bottom_left);
+    }
+    painter.restore();
+}
+
+[[nodiscard]] inline QIcon expand_icon_for(const QColor& colour, bool expanded) {
+    QIcon icon;
+    for (const int scale : {1, 2}) {
+        QPixmap image{16 * scale, 16 * scale};
+        image.setDevicePixelRatio(scale);
+        image.fill(Qt::transparent);
+        QPainter painter{&image};
+        paint_expand_icon(painter, QRectF{0, 0, 16, 16}, colour, expanded);
+        painter.end();
+        icon.addPixmap(image);
+    }
+    return icon;
+}
+
+// «Expand»: a panel or graph can be enlarged.
+[[nodiscard]] inline QIcon expand_icon(const QColor& colour) { return expand_icon_for(colour, false); }
+
+// «Collapse»: the enlarged panel or graph returns to its place.
+[[nodiscard]] inline QIcon collapse_icon(const QColor& colour) { return expand_icon_for(colour, true); }
+
 inline QIcon recording_indicator(bool visible) {
     QPixmap dot{12, 12};
     dot.fill(Qt::transparent);
